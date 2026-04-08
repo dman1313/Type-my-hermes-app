@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Newsletter Review — Hermes</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent: #1a5276;
+      --accent-light: #2e86c1;
+      --bg: #f0f2f5;
+      --panel: #ffffff;
+      --border: #e0e4ea;
+      --text: #2c2c2c;
+      --muted: #6b7280;
+      --success: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --radius: 8px;
+      --shadow: 0 1px 6px rgba(0,0,0,0.09);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Top bar ────────────────────────────────────────────────────── */
+    #topbar {
+      background: var(--accent);
+      color: #fff;
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    #topbar h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; flex: 1; }
+    #topbar .badge {
+      font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+      background: rgba(255,255,255,0.18); letter-spacing: 0.5px; text-transform: uppercase;
+    }
+    #topbar .badge.review { background: rgba(251,191,36,0.3); color: #fde68a; }
+    #topbar .badge.approved { background: rgba(34,197,94,0.3); color: #bbf7d0; }
+    #topbar .badge.processing { background: rgba(147,197,253,0.3); color: #bfdbfe; }
+    #topbar .badge.failed { background: rgba(252,165,165,0.3); color: #fecaca; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 16px; border-radius: 5px; font-size: 13px; font-weight: 600;
+      border: none; cursor: pointer; text-decoration: none; transition: 0.15s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #fff; color: var(--accent); }
+    .btn-primary:hover:not(:disabled) { background: #e8f0f8; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+    .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.4); }
+    .btn-outline:hover:not(:disabled) { background: rgba(255,255,255,0.1); }
+
+    /* ── Main layout ────────────────────────────────────────────────── */
+    #main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      gap: 0;
+    }
+
+    /* ── Left panel ─────────────────────────────────────────────────── */
+    #sidebar {
+      width: 360px;
+      min-width: 320px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    #sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--muted); margin-bottom: 10px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .section-title::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    .card {
+      background: #f8f9fc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .card p { color: var(--text); }
+    .card .label {
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
+    }
+
+    .meta-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .meta-item .label { margin-bottom: 3px; }
+    .meta-item .value {
+      font-size: 14px; font-weight: 600; color: var(--accent);
+    }
+
+    .transcript-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 6px;
+      padding: 12px; font-size: 13px; line-height: 1.65; max-height: 180px;
+      overflow-y: auto; color: #444;
+    }
+
+    .research-box {
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px;
+      padding: 12px; font-size: 13px; line-height: 1.6; color: #78350f;
+    }
+
+    .warn-list { list-style: none; }
+    .warn-list li {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 8px 10px; background: #fffbeb; border: 1px solid #fde68a;
+      border-radius: 5px; font-size: 12.5px; color: #92400e; margin-bottom: 6px;
+    }
+    .warn-list li::before { content: '⚠'; font-size: 13px; flex-shrink: 0; }
+
+    .themes { display: flex; flex-wrap: wrap; gap: 6px; }
+    .theme-tag {
+      font-size: 11.5px; padding: 3px 10px; background: #e8f0fb;
+      color: var(--accent-light); border-radius: 20px; font-weight: 600;
+    }
+
+    /* ── Title editor ────────────────────────────────────────────────── */
+    #title-editor {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 16px 20px;
+      flex-shrink: 0;
+    }
+    #title-editor .label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    #title-editor input {
+      width: 100%; border: 1px solid var(--border); border-radius: 5px;
+      padding: 8px 10px; font-size: 13.5px; color: var(--text); outline: none;
+      transition: border-color 0.15s;
+    }
+    #title-editor input:focus { border-color: var(--accent-light); }
+    #title-editor .row { display: flex; gap: 8px; margin-top: 8px; }
+    #title-save-btn {
+      flex: 1; padding: 8px; background: var(--accent); color: #fff;
+      border: none; border-radius: 5px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
+    }
+    #title-save-btn:hover { background: var(--accent-light); }
+    #title-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Right preview panel ─────────────────────────────────────────── */
+    #preview-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    #preview-toolbar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    #preview-toolbar span { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+    #preview-frame-wrap {
+      flex: 1;
+      overflow: auto;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+
+    #preview-frame {
+      width: 640px;
+      min-height: 600px;
+      border: none;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    /* ── Loading / error states ──────────────────────────────────────── */
+    #loading {
+      position: fixed; inset: 0; background: rgba(240,242,245,0.9);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 100; gap: 16px;
+    }
+    #loading.hidden { display: none; }
+    .spinner {
+      width: 40px; height: 40px; border: 3px solid #d0d7e3;
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loading p { font-size: 14px; color: var(--muted); font-weight: 500; }
+
+    #stage-progress {
+      display: flex; gap: 6px; align-items: center;
+      padding: 10px 20px 0; flex-wrap: wrap;
+    }
+    .stage-pill {
+      font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600;
+      background: #e5e7eb; color: #6b7280;
+    }
+    .stage-pill.done { background: #dcfce7; color: #15803d; }
+    .stage-pill.active { background: #dbeafe; color: #1d4ed8; }
+    .stage-pill.failed { background: #fee2e2; color: #dc2626; }
+
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; padding: 12px 20px;
+      background: #1e293b; color: #fff; border-radius: 6px; font-size: 13.5px;
+      font-weight: 500; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+      z-index: 200;
+    }
+    #toast.show { opacity: 1; }
+
+    .alt-titles { margin-top: 10px; }
+    .alt-title-btn {
+      display: block; width: 100%; text-align: left;
+      background: #fff; border: 1px solid var(--border); border-radius: 5px;
+      padding: 8px 10px; font-size: 13px; cursor: pointer; margin-bottom: 6px;
+      color: var(--text); transition: border-color 0.15s;
+    }
+    .alt-title-btn:hover { border-color: var(--accent-light); color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading">
+  <div class="spinner"></div>
+  <p id="loading-text">Loading newsletter review…</p>
+</div>
+
+<!-- Top bar -->
+<div id="topbar">
+  <h1>📰 Hermes Newsletter Review</h1>
+  <span id="stage-badge" class="badge">loading…</span>
+  <a id="dl-html" class="btn btn-outline" download style="display:none">⬇ HTML</a>
+  <a id="dl-eml" class="btn btn-outline" download style="display:none">⬇ EML</a>
+  <button id="approve-btn" class="btn btn-success" disabled>✓ Approve</button>
+</div>
+
+<!-- Main -->
+<div id="main">
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div id="sidebar-scroll">
+
+      <!-- Stage progress pills -->
+      <div id="stage-progress" style="margin-bottom:16px;padding:0;">
+        <div class="section-title" style="margin-bottom:6px;">Pipeline stages</div>
+        <div id="stages-row"></div>
+      </div>
+
+      <!-- Warnings -->
+      <div id="warnings-section" style="display:none;">
+        <div class="section-title">Warnings</div>
+        <ul class="warn-list" id="warnings-list"></ul>
+      </div>
+
+      <!-- Submission metadata -->
+      <div class="section-title">Submission</div>
+      <div class="card meta-grid" id="meta-card">
+        <div class="meta-item">
+          <div class="label">Audience</div>
+          <div class="value" id="meta-audience">–</div>
+        </div>
+        <div class="meta-item">
+          <div class="label">Type</div>
+          <div class="value" id="meta-type">–</div>
+        </div>
+        <div class="meta-item">
+          <div class="label">Photos</div>
+          <div class="value" id="meta-photos">–</div>
+        </div>
+        <div class="meta-item">
+          <div class="label">Run ID</div>
+          <div class="value" id="meta-runid" style="font-size:11px;word-break:break-all;">–</div>
+        </div>
+      </div>
+
+      <!-- Transcript -->
+      <div class="section-title">Transcript</div>
+      <div class="card">
+        <div class="label">Voice note content</div>
+        <div class="transcript-box" id="transcript-text">Loading…</div>
+        <div id="unclear-flags" style="margin-top:8px;font-size:11.5px;color:#dc2626;"></div>
+      </div>
+
+      <!-- Story analysis -->
+      <div class="section-title">Story analysis</div>
+      <div class="card">
+        <div class="label" style="margin-bottom:6px;">Summary</div>
+        <p id="analysis-summary" style="font-size:13.5px;line-height:1.6;">–</p>
+        <div style="margin-top:10px;">
+          <div class="label" style="margin-bottom:6px;">Themes</div>
+          <div class="themes" id="themes-list"></div>
+        </div>
+        <div style="margin-top:10px;font-size:12.5px;color:var(--muted);" id="key-events"></div>
+      </div>
+
+      <!-- Research -->
+      <div id="research-section" style="display:none;">
+        <div class="section-title">Research context</div>
+        <div class="research-box" id="research-summary">–</div>
+      </div>
+
+      <!-- Title alternatives -->
+      <div id="alt-titles-section" style="display:none;">
+        <div class="section-title">Alternative titles</div>
+        <div class="alt-titles" id="alt-titles-list"></div>
+      </div>
+
+    </div><!-- /sidebar-scroll -->
+
+    <!-- Title editor (pinned at bottom of sidebar) -->
+    <div id="title-editor">
+      <div class="label">Newsletter title</div>
+      <input type="text" id="title-input" placeholder="Enter newsletter title…">
+      <div class="label" style="margin-top:8px;">Subtitle / deck</div>
+      <input type="text" id="subtitle-input" placeholder="Enter subtitle…">
+      <div class="row">
+        <button id="title-save-btn">Update & Re-render</button>
+      </div>
+    </div>
+  </div><!-- /sidebar -->
+
+  <!-- Preview -->
+  <div id="preview-panel">
+    <div id="preview-toolbar">
+      <span>📧 Email preview</span>
+      <span style="flex:1;"></span>
+      <span id="preview-info" style="font-size:11.5px;color:var(--muted);"></span>
+    </div>
+    <div id="preview-frame-wrap">
+      <iframe id="preview-frame" title="Newsletter preview"
+              srcdoc="<html><body style='font-family:sans-serif;padding:40px;color:#666;text-align:center;'><p>Loading preview…</p></body></html>">
+      </iframe>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div id="toast"></div>
+
+<script>
+(function() {
+  const RUN_ID = '__RUN_ID__';
+  const API = '';
+
+  const STAGES = ['intake','transcription','content_extraction','research','editorial','composition','rendering','review','complete'];
+
+  let data = null;
+  let pollTimer = null;
+
+  // ── Toast ──────────────────────────────────────────────────────────────────
+  function toast(msg, duration = 3000) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), duration);
+  }
+
+  // ── Loading overlay ────────────────────────────────────────────────────────
+  function showLoading(text) {
+    const el = document.getElementById('loading');
+    document.getElementById('loading-text').textContent = text || 'Loading…';
+    el.classList.remove('hidden');
+  }
+  function hideLoading() {
+    document.getElementById('loading').classList.add('hidden');
+  }
+
+  // ── Fetch review data ──────────────────────────────────────────────────────
+  async function fetchData() {
+    const res = await fetch(`${API}/review/${RUN_ID}/data`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  // ── Render sidebar ─────────────────────────────────────────────────────────
+  function renderSidebar(d) {
+    // Stage badge
+    const badge = document.getElementById('stage-badge');
+    badge.textContent = d.stage || '–';
+    badge.className = 'badge ' + (d.stage === 'review' || d.stage === 'complete' ? 'review' :
+                                   d.stage === 'approved' ? 'approved' :
+                                   d.stage === 'failed' ? 'failed' : 'processing');
+
+    // Stage pills
+    const row = document.getElementById('stages-row');
+    row.innerHTML = '';
+    STAGES.forEach(s => {
+      const idx = STAGES.indexOf(s);
+      const curIdx = STAGES.indexOf(d.stage);
+      let cls = 'stage-pill';
+      if (d.stage === 'failed' && idx === curIdx) cls += ' failed';
+      else if (idx < curIdx || d.stage === 'complete') cls += ' done';
+      else if (idx === curIdx) cls += ' active';
+      const pill = document.createElement('span');
+      pill.className = cls;
+      pill.textContent = s.replace('_',' ');
+      row.appendChild(pill);
+    });
+
+    // Warnings
+    const wSection = document.getElementById('warnings-section');
+    const wList = document.getElementById('warnings-list');
+    if (d.warnings && d.warnings.length) {
+      wSection.style.display = '';
+      wList.innerHTML = d.warnings.map(w => `<li>${escHtml(w)}</li>`).join('');
+    } else {
+      wSection.style.display = 'none';
+    }
+
+    // Meta
+    const sub = d.submission || {};
+    document.getElementById('meta-audience').textContent = sub.audience || '–';
+    document.getElementById('meta-type').textContent = (sub.newsletter_type || '–').replace('_',' ');
+    document.getElementById('meta-photos').textContent = sub.photo_count != null ? sub.photo_count : '–';
+    document.getElementById('meta-runid').textContent = RUN_ID.slice(0,12) + '…';
+
+    // Transcript
+    if (d.transcript) {
+      document.getElementById('transcript-text').textContent = d.transcript.text || '(empty)';
+      const uf = document.getElementById('unclear-flags');
+      if (d.transcript.unclear_flags && d.transcript.unclear_flags.length) {
+        uf.textContent = '⚠ Unclear segments: ' + d.transcript.unclear_flags.join('; ');
+      }
+    } else {
+      document.getElementById('transcript-text').textContent = 'Not yet available.';
+    }
+
+    // Analysis
+    if (d.analysis) {
+      document.getElementById('analysis-summary').textContent = d.analysis.summary || '–';
+      const themes = document.getElementById('themes-list');
+      themes.innerHTML = (d.analysis.themes || []).map(t =>
+        `<span class="theme-tag">${escHtml(t)}</span>`
+      ).join('');
+      const events = document.getElementById('key-events');
+      if (d.analysis.key_events && d.analysis.key_events.length) {
+        events.textContent = '🗓 ' + d.analysis.key_events.slice(0,3).join(' · ');
+      }
+    }
+
+    // Research
+    const rSection = document.getElementById('research-section');
+    if (d.research && d.research.was_needed && d.research.context_summary) {
+      rSection.style.display = '';
+      document.getElementById('research-summary').textContent = d.research.context_summary;
+    } else {
+      rSection.style.display = 'none';
+    }
+
+    // Alternative titles
+    const atSection = document.getElementById('alt-titles-section');
+    const atList = document.getElementById('alt-titles-list');
+    if (d.editorial && d.editorial.title_options && d.editorial.title_options.length) {
+      atSection.style.display = '';
+      atList.innerHTML = d.editorial.title_options.map(t =>
+        `<button class="alt-title-btn" onclick="setTitle(${JSON.stringify(t)})">${escHtml(t)}</button>`
+      ).join('');
+    } else {
+      atSection.style.display = 'none';
+    }
+
+    // Populate title/subtitle editor
+    if (d.composition && d.composition.metadata) {
+      const m = d.composition.metadata;
+      document.getElementById('title-input').value = m.title || '';
+      document.getElementById('subtitle-input').value = m.subtitle || '';
+    }
+  }
+
+  // ── Load preview iframe ────────────────────────────────────────────────────
+  function loadPreview() {
+    const frame = document.getElementById('preview-frame');
+    frame.src = `${API}/review/${RUN_ID}/preview-html?t=${Date.now()}`;
+    document.getElementById('preview-info').textContent = 'Live preview (auto-refreshes on edit)';
+  }
+
+  // ── Download links ─────────────────────────────────────────────────────────
+  function setupDownloads(d) {
+    const dlHtml = document.getElementById('dl-html');
+    const dlEml = document.getElementById('dl-eml');
+    if (d.has_html) {
+      dlHtml.href = `${API}/review/${RUN_ID}/html`;
+      dlHtml.style.display = '';
+    }
+    if (d.has_eml) {
+      dlEml.href = `${API}/review/${RUN_ID}/eml`;
+      dlEml.style.display = '';
+    }
+  }
+
+  // ── Approve ────────────────────────────────────────────────────────────────
+  document.getElementById('approve-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('approve-btn');
+    btn.disabled = true;
+    btn.textContent = 'Approving…';
+    try {
+      const res = await fetch(`${API}/review/${RUN_ID}/approve`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+      if (!res.ok) throw new Error('Failed');
+      btn.textContent = '✓ Approved';
+      btn.style.background = '#15803d';
+      document.getElementById('stage-badge').textContent = 'approved';
+      document.getElementById('stage-badge').className = 'badge approved';
+      toast('Newsletter approved! Ready to send.');
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = '✓ Approve';
+      toast('Approval failed: ' + e.message);
+    }
+  });
+
+  // ── Title save ─────────────────────────────────────────────────────────────
+  document.getElementById('title-save-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('title-save-btn');
+    const title = document.getElementById('title-input').value.trim();
+    const subtitle = document.getElementById('subtitle-input').value.trim();
+    if (!title) { toast('Please enter a title'); return; }
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    try {
+      const res = await fetch(`${API}/review/${RUN_ID}/update-title`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ title, subtitle: subtitle || undefined }),
+      });
+      if (!res.ok) throw new Error('Failed');
+      btn.textContent = 'Update & Re-render';
+      btn.disabled = false;
+      loadPreview();
+      toast('Title updated — preview refreshed');
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'Update & Re-render';
+      toast('Update failed: ' + e.message);
+    }
+  });
+
+  // ── Set title from alternative ─────────────────────────────────────────────
+  window.setTitle = function(title) {
+    document.getElementById('title-input').value = title;
+    toast('Title selected — click "Update & Re-render" to apply');
+  };
+
+  // ── Poll while pipeline is running ─────────────────────────────────────────
+  function startPolling() {
+    pollTimer = setInterval(async () => {
+      try {
+        const d = await fetchData();
+        if (d.stage === 'review' || d.stage === 'complete' || d.stage === 'approved') {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          renderAll(d);
+          hideLoading();
+          document.getElementById('approve-btn').disabled = false;
+        } else if (d.stage === 'failed') {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          renderSidebar(d);
+          hideLoading();
+          toast('Pipeline failed: ' + (d.error_message || 'Unknown error'), 6000);
+        } else {
+          document.getElementById('loading-text').textContent =
+            'Processing: ' + (d.stage || 'working').replace('_', ' ') + '…';
+          renderSidebar(d);
+        }
+      } catch (e) {
+        console.warn('Poll error:', e);
+      }
+    }, 2500);
+  }
+
+  function renderAll(d) {
+    data = d;
+    renderSidebar(d);
+    setupDownloads(d);
+    loadPreview();
+  }
+
+  // ── Bootstrap ──────────────────────────────────────────────────────────────
+  async function init() {
+    showLoading('Loading review data…');
+    try {
+      const d = await fetchData();
+      const done = d.stage === 'review' || d.stage === 'complete' || d.stage === 'approved';
+      if (done) {
+        renderAll(d);
+        hideLoading();
+        document.getElementById('approve-btn').disabled = false;
+      } else if (d.stage === 'failed') {
+        renderSidebar(d);
+        hideLoading();
+        toast('Pipeline failed: ' + (d.error_message || 'Unknown error'), 8000);
+      } else {
+        renderSidebar(d);
+        document.getElementById('loading-text').textContent =
+          'Processing: ' + (d.stage || '…').replace('_', ' ') + '…';
+        startPolling();
+      }
+    } catch (e) {
+      hideLoading();
+      toast('Failed to load review data: ' + e.message, 8000);
+    }
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  init();
+})();
+</script>
+
+</body>
+</html>
