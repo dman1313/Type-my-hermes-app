@@ -263,7 +263,7 @@ def test_settings_defaults():
 # ── Tag parsing tests ─────────────────────────────────────────────────────────
 
 def test_telegram_tag_parsing():
-    from hermes.telegram.bot import _parse_tags, _strip_tags
+    from hermes.telegram.tags import parse_tags as _parse_tags, strip_tags as _strip_tags
     from hermes.models.submission import AudienceType, NewsletterType
 
     audience, ntype = _parse_tags("Great event today! #parents #full")

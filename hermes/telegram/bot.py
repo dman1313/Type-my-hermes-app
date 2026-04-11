@@ -17,7 +17,6 @@ Newsletter type tags:
 import asyncio
 import json
 import logging
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -40,50 +39,9 @@ from hermes.models.submission import (
     Submission,
     SubmissionStatus,
 )
+from hermes.telegram.tags import parse_tags as _parse_tags, strip_tags as _strip_tags
 
 logger = logging.getLogger(__name__)
-
-# ── Tag parsers ───────────────────────────────────────────────────────────────
-
-_AUDIENCE_TAGS: dict[str, AudienceType] = {
-    "#parents": AudienceType.parents,
-    "#staff": AudienceType.staff,
-    "#community": AudienceType.community,
-    "#board": AudienceType.board,
-    "#donors": AudienceType.donors,
-    "#prospective": AudienceType.prospective,
-}
-
-_TYPE_TAGS: dict[str, NewsletterType] = {
-    "#full": NewsletterType.full,
-    "#section": NewsletterType.section,
-    "#update": NewsletterType.parent_update,
-    "#feature": NewsletterType.feature,
-}
-
-
-def _parse_tags(text: Optional[str]) -> tuple[AudienceType, NewsletterType]:
-    audience = AudienceType(settings.default_audience)
-    ntype = NewsletterType(settings.default_newsletter_type)
-    if not text:
-        return audience, ntype
-    lower = text.lower()
-    for tag, val in _AUDIENCE_TAGS.items():
-        if tag in lower:
-            audience = val
-            break
-    for tag, val in _TYPE_TAGS.items():
-        if tag in lower:
-            ntype = val
-            break
-    return audience, ntype
-
-
-def _strip_tags(text: Optional[str]) -> Optional[str]:
-    if not text:
-        return None
-    cleaned = re.sub(r"#\w+", "", text).strip()
-    return cleaned or None
 
 
 # ── Pending group accumulator ─────────────────────────────────────────────────
