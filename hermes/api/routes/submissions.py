@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
 
 from hermes.core.database import (
+    get_pipeline_run_by_submission,
     get_submission,
     insert_submission,
     list_submissions,
@@ -123,8 +124,53 @@ async def trigger_pipeline(submission_id: str):
     async def _bg():
         try:
             await run_pipeline(sub)
-        except Exception as exc:
+        except Exception:
             pass  # already logged in runner
 
     asyncio.create_task(_bg())
     return {"message": "Pipeline started", "submission_id": submission_id}
+
+
+class BatchRequest(BaseModel):
+    audiences: list[str]
+
+
+@router.post("/{submission_id}/batch", status_code=202)
+async def batch_generate(submission_id: str, body: BatchRequest):
+    """Generate newsletter variants for multiple audiences in parallel.
+
+    Requires the base pipeline to have completed at least through the
+    research stage. Returns run IDs and review URLs for each variant.
+    """
+    import asyncio
+    from hermes.core.database import get_pipeline_run_by_submission
+    from hermes.models.submission import Submission as Sub
+    from hermes.models.pipeline import PipelineRun as Run
+    from hermes.pipeline.batch import run_batch, ALL_AUDIENCES
+
+    row = await get_submission(submission_id)
+    if not row:
+        raise HTTPException(404, "Submission not found")
+
+    run_row = await get_pipeline_run_by_submission(submission_id)
+    if not run_row:
+        raise HTTPException(400, "No pipeline run found — run the pipeline first")
+
+    invalid = [a for a in body.audiences if a not in ALL_AUDIENCES]
+    if invalid:
+        raise HTTPException(422, f"Unknown audiences: {invalid}. Valid: {ALL_AUDIENCES}")
+
+    sub = Sub.from_db_row(row)
+    base_run = Run.from_db_row(run_row)
+
+    if not base_run.research:
+        raise HTTPException(
+            400,
+            f"Pipeline is at stage '{base_run.stage.value}' — must reach 'research' before batching."
+        )
+
+    results = await run_batch(base_run, sub, body.audiences)
+    return {
+        "submission_id": submission_id,
+        "variants": results,
+    }

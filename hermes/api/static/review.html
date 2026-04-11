@@ -332,6 +332,12 @@
         <div style="margin-top:10px;font-size:12.5px;color:var(--muted);" id="key-events"></div>
       </div>
 
+      <!-- Photo analysis -->
+      <div id="photos-section" style="display:none;">
+        <div class="section-title">Photo analysis</div>
+        <div id="photos-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;"></div>
+      </div>
+
       <!-- Research -->
       <div id="research-section" style="display:none;">
         <div class="section-title">Research context</div>
@@ -381,7 +387,7 @@
   const RUN_ID = '__RUN_ID__';
   const API = '';
 
-  const STAGES = ['intake','transcription','content_extraction','research','editorial','composition','rendering','review','complete'];
+  const STAGES = ['intake','transcription','image_analysis','content_extraction','research','editorial','composition','rendering','review','complete'];
 
   let data = null;
   let pollTimer = null;
@@ -475,6 +481,25 @@
       if (d.analysis.key_events && d.analysis.key_events.length) {
         events.textContent = '🗓 ' + d.analysis.key_events.slice(0,3).join(' · ');
       }
+    }
+
+    // Photo analysis
+    const photosSection = document.getElementById('photos-section');
+    const photosGrid = document.getElementById('photos-grid');
+    if (d.image_analysis && !d.image_analysis.skipped && d.image_analysis.photos && d.image_analysis.photos.length) {
+      photosSection.style.display = '';
+      photosGrid.innerHTML = d.image_analysis.photos.map(p => `
+        <div style="background:#f8f9fc;border:1px solid var(--border);border-radius:6px;padding:8px;font-size:11.5px;">
+          <div style="font-weight:700;color:var(--accent);margin-bottom:3px;">
+            Photo ${p.index}${p.index === d.image_analysis.hero_index ? ' ★ hero' : ''}
+          </div>
+          <div style="color:#444;line-height:1.4;margin-bottom:4px;">${escHtml(p.scene_type || '')}</div>
+          <div style="color:var(--muted);font-style:italic;">"${escHtml(p.suggested_caption || '')}"</div>
+          ${p.content_warnings && p.content_warnings.length ? `<div style="color:var(--danger);margin-top:4px;">⚠ ${escHtml(p.content_warnings.join(', '))}</div>` : ''}
+        </div>
+      `).join('');
+    } else {
+      photosSection.style.display = 'none';
     }
 
     // Research

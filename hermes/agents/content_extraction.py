@@ -9,7 +9,7 @@ import logging
 from typing import Optional
 
 from hermes.agents.base import BaseAgent
-from hermes.models.pipeline import ContentAnalysis, TranscriptResult
+from hermes.models.pipeline import ContentAnalysis, ImageAnalysisResult, TranscriptResult
 from hermes.models.submission import Submission
 
 logger = logging.getLogger(__name__)
@@ -113,13 +113,27 @@ class ContentExtractionAgent(BaseAgent):
         self,
         transcript: TranscriptResult,
         submission: Submission,
+        image_analysis: Optional[ImageAnalysisResult] = None,
     ) -> ContentAnalysis:
         photo_count = len(submission.photo_paths)
-        photo_note = (
-            f"{photo_count} photo(s) were uploaded alongside this voice note."
-            if photo_count
-            else "No photos were uploaded."
-        )
+
+        # Build a richer photo note when vision results are available
+        if image_analysis and not image_analysis.skipped and image_analysis.photos:
+            photo_lines = ["Photos uploaded and analysed:"]
+            for p in image_analysis.photos:
+                photo_lines.append(
+                    f"  Photo {p.index}: {p.description} (scene: {p.scene_type}"
+                    + (f", mood: {p.mood}" if p.mood else "")
+                    + ")"
+                )
+            if image_analysis.hero_index is not None:
+                photo_lines.append(f"Recommended hero image: Photo {image_analysis.hero_index}")
+            photo_note = "\n".join(photo_lines)
+        elif photo_count:
+            photo_note = f"{photo_count} photo(s) were uploaded (not yet analysed)."
+        else:
+            photo_note = "No photos were uploaded."
+
         explicit_audience = (
             f"The sender specified the audience as: {submission.target_audience.value}."
             if submission.target_audience
@@ -164,6 +178,21 @@ Please extract the structured content from this voice note."""
         if submission.newsletter_type and submission.newsletter_type.value != "section":
             detected_type = submission.newsletter_type.value
 
+        # Vision hero override takes precedence over LLM guess
+        hero_index = data.get("hero_image_index")
+        if image_analysis and image_analysis.hero_index is not None:
+            hero_index = image_analysis.hero_index
+
+        # Merge vision-derived topic mapping into LLM mapping
+        photo_topic_map: dict[str, str] = {
+            str(k): v for k, v in (data.get("photo_topic_mapping") or {}).items()
+        }
+        if image_analysis and not image_analysis.skipped:
+            for photo in image_analysis.photos:
+                key = str(photo.index)
+                if key not in photo_topic_map and photo.description:
+                    photo_topic_map[key] = photo.scene_type or photo.description[:60]
+
         return ContentAnalysis(
             summary=data.get("summary", ""),
             key_events=data.get("key_events", []),
@@ -172,10 +201,8 @@ Please extract the structured content from this voice note."""
             themes=data.get("themes", []),
             detected_content_type=detected_type,
             detected_audience=detected_audience,
-            hero_image_index=data.get("hero_image_index"),
-            photo_topic_mapping={
-                str(k): v for k, v in (data.get("photo_topic_mapping") or {}).items()
-            },
+            hero_image_index=hero_index,
+            photo_topic_mapping=photo_topic_map,
             requires_research=data.get("requires_research", False),
             research_queries=data.get("research_queries", [])[:3],
             confidence=float(data.get("confidence", 1.0)),

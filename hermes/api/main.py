@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from hermes.core.config import settings
@@ -96,6 +96,14 @@ def create_app() -> FastAPI:
     static_dir = Path(__file__).parent / "static"
     if static_dir.exists():
         app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+    # ── Web intake form ───────────────────────────────────────────────────────
+    @app.get("/", include_in_schema=False, response_class=HTMLResponse)
+    async def intake_form():
+        page = static_dir / "intake.html"
+        if page.exists():
+            return HTMLResponse(content=page.read_text(encoding="utf-8"))
+        return HTMLResponse("<h1>Hermes</h1><p><a href='/docs'>API docs</a></p>")
 
     # ── Health check ──────────────────────────────────────────────────────────
     @app.get("/health", include_in_schema=False)

@@ -277,3 +277,151 @@ def test_telegram_tag_parsing():
     clean = _strip_tags("Great event today! #parents #full")
     assert "#parents" not in clean
     assert "Great event today!" in clean
+
+
+# ── Image analysis model tests ────────────────────────────────────────────────
+
+def test_image_analysis_models():
+    from hermes.models.pipeline import ImageAnalysisResult, PhotoDescription
+
+    result = ImageAnalysisResult(
+        photos=[
+            PhotoDescription(
+                index=0,
+                path="/data/media/sub/photo_0.jpg",
+                description="Students presenting science projects at tables.",
+                scene_type="classroom activity",
+                subjects=["students", "science projects"],
+                mood="engaged",
+                suitable_as_hero=True,
+                suggested_caption="Year 5 scientists in action at the annual fair.",
+                content_warnings=[],
+            )
+        ],
+        hero_index=0,
+        skipped=False,
+    )
+    assert result.hero_index == 0
+    assert result.photos[0].suitable_as_hero is True
+    assert "scientists" in result.photos[0].suggested_caption
+
+    # Skipped result
+    skipped = ImageAnalysisResult(skipped=True)
+    assert skipped.skipped is True
+    assert skipped.photos == []
+
+
+@pytest.mark.asyncio
+async def test_image_analysis_agent_no_photos():
+    from hermes.agents.image_analysis import ImageAnalysisAgent
+
+    agent = ImageAnalysisAgent()
+    result = await agent.run([], "sub-001")
+    assert result.skipped is True
+
+
+@pytest.mark.asyncio
+async def test_image_analysis_agent_missing_files():
+    from hermes.agents.image_analysis import ImageAnalysisAgent
+
+    agent = ImageAnalysisAgent()
+    result = await agent.run(["/nonexistent/photo.jpg"], "sub-001")
+    assert result.skipped is True
+    assert len(result.photos) == 1
+    assert "not found" in result.photos[0].description.lower()
+
+
+@pytest.mark.asyncio
+async def test_content_extraction_with_vision(sample_submission, sample_transcript):
+    """Vision results should override the hero index and enrich photo_topic_mapping."""
+    from hermes.agents.content_extraction import ContentExtractionAgent
+    from hermes.models.pipeline import ImageAnalysisResult, PhotoDescription
+
+    vision = ImageAnalysisResult(
+        photos=[
+            PhotoDescription(
+                index=0,
+                path="/data/media/sub/p0.jpg",
+                description="Students gathered around volcano models.",
+                scene_type="science display",
+                suitable_as_hero=True,
+                suggested_caption="Eruptions and excitement at the science fair.",
+            ),
+            PhotoDescription(
+                index=1,
+                path="/data/media/sub/p1.jpg",
+                description="Teacher helping a student with their solar car.",
+                scene_type="classroom activity",
+                suitable_as_hero=False,
+                suggested_caption="A teacher guides a student's solar-car project.",
+            ),
+        ],
+        hero_index=0,
+    )
+
+    mock_tool_result = {
+        "summary": "Science fair success.",
+        "key_events": ["science fair"],
+        "names_mentioned": [],
+        "dates_mentioned": [],
+        "themes": ["STEM"],
+        "detected_content_type": "section",
+        "detected_audience": "parents",
+        "requires_research": False,
+        "research_queries": [],
+        "confidence": 0.9,
+        # LLM suggests hero=1, vision should override to 0
+        "hero_image_index": 1,
+        "photo_topic_mapping": {},
+    }
+
+    mock_message = MagicMock()
+    mock_block = MagicMock()
+    mock_block.type = "tool_use"
+    mock_block.input = mock_tool_result
+    mock_message.content = [mock_block]
+
+    # Give submission two photos
+    sub = sample_submission.model_copy(
+        update={"photo_paths": ["/data/media/sub/p0.jpg", "/data/media/sub/p1.jpg"]}
+    )
+
+    agent = ContentExtractionAgent()
+    with patch.object(agent, "_call", new_callable=AsyncMock, return_value=mock_message):
+        result = await agent.run(sample_transcript, sub, image_analysis=vision)
+
+    # Vision hero (0) overrides LLM suggestion (1)
+    assert result.hero_image_index == 0
+    # Both photos mapped via vision scene_type fallback
+    assert "0" in result.photo_topic_mapping
+    assert "1" in result.photo_topic_mapping
+
+
+# ── Pipeline run model includes image_analysis ────────────────────────────────
+
+def test_pipeline_run_with_image_analysis(sample_submission, sample_transcript):
+    from hermes.models.pipeline import (
+        PipelineRun, PipelineStage, ImageAnalysisResult, PhotoDescription
+    )
+
+    run = PipelineRun(submission_id=sample_submission.id)
+    run.transcript = sample_transcript
+    run.image_analysis = ImageAnalysisResult(
+        photos=[
+            PhotoDescription(
+                index=0, path="/tmp/p.jpg",
+                description="Group photo", scene_type="group portrait",
+                suitable_as_hero=True, suggested_caption="All together.",
+            )
+        ],
+        hero_index=0,
+    )
+    run.stage = PipelineStage.content_extraction
+
+    row = run.to_db_row()
+    assert row["image_analysis_json"] is not None
+
+    recovered = PipelineRun.from_db_row(row)
+    assert recovered.image_analysis is not None
+    assert recovered.image_analysis.hero_index == 0
+    assert recovered.image_analysis.photos[0].scene_type == "group portrait"

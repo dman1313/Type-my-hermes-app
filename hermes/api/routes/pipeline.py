@@ -16,6 +16,7 @@ class PipelineRunOut(BaseModel):
     submission_id: str
     stage: str
     has_transcript: bool
+    has_image_analysis: bool
     has_analysis: bool
     has_research: bool
     has_editorial: bool
@@ -34,6 +35,7 @@ def _to_out(row: dict) -> PipelineRunOut:
         submission_id=row["submission_id"],
         stage=row.get("stage", "intake"),
         has_transcript=bool(row.get("transcript_json")),
+        has_image_analysis=bool(row.get("image_analysis_json")),
         has_analysis=bool(row.get("analysis_json")),
         has_research=bool(row.get("research_json")),
         has_editorial=bool(row.get("editorial_json")),
@@ -61,6 +63,16 @@ async def get_run_by_submission(submission_id: str):
     if not row:
         raise HTTPException(404, "No pipeline run found for this submission")
     return _to_out(row)
+
+
+@router.get("/{run_id}/image-analysis")
+async def get_image_analysis(run_id: str):
+    row = await get_pipeline_run(run_id)
+    if not row:
+        raise HTTPException(404, "Pipeline run not found")
+    if not row.get("image_analysis_json"):
+        raise HTTPException(404, "Image analysis not yet available")
+    return json.loads(row["image_analysis_json"])
 
 
 @router.get("/{run_id}/transcript")

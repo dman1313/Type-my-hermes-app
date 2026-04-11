@@ -6,16 +6,18 @@ that the rendering engine can consume directly.
 
 import logging
 from datetime import date
+from typing import Optional
 
 from hermes.agents.base import BaseAgent
 from hermes.core.config import settings
 from hermes.models.pipeline import (
     ContentBlock,
     ContentBlockType,
+    ContentAnalysis,
     EditorialContent,
+    ImageAnalysisResult,
     NewsletterComposition,
     NewsletterMetadata,
-    ContentAnalysis,
 )
 from hermes.models.submission import Submission
 
@@ -30,6 +32,7 @@ class CompositionAgent(BaseAgent):
         editorial: EditorialContent,
         analysis: ContentAnalysis,
         submission: Submission,
+        image_analysis: Optional[ImageAnalysisResult] = None,
     ) -> NewsletterComposition:
         blocks: list[ContentBlock] = []
         warnings: list[str] = []
@@ -37,16 +40,30 @@ class CompositionAgent(BaseAgent):
 
         photo_paths = submission.photo_paths
 
+        # Vision hero index takes priority → analysis fallback → 0
+        if image_analysis and image_analysis.hero_index is not None:
+            default_hero_idx = image_analysis.hero_index
+        elif analysis.hero_image_index is not None:
+            default_hero_idx = analysis.hero_image_index
+        else:
+            default_hero_idx = 0
+
         # ── Hero block ──────────────────────────────────────────────────────
         hero_path = None
         hero_alt = ""
         hero_caption = ""
         if photo_paths:
-            hero_idx = analysis.hero_image_index if analysis.hero_image_index is not None else 0
+            hero_idx = default_hero_idx
             if hero_idx < len(photo_paths):
                 hero_path = photo_paths[hero_idx]
-                hero_alt = editorial.photo_captions.get(str(hero_idx), "School photo")
-                hero_caption = editorial.photo_captions.get(str(hero_idx), "")
+                # Prefer vision description as alt text
+                if image_analysis and not image_analysis.skipped:
+                    vp = next((p for p in image_analysis.photos if p.index == hero_idx), None)
+                    hero_alt = (vp.description if vp else None) or editorial.photo_captions.get(str(hero_idx), "School photo")
+                    hero_caption = editorial.photo_captions.get(str(hero_idx), "") or (vp.suggested_caption if vp else "")
+                else:
+                    hero_alt = editorial.photo_captions.get(str(hero_idx), "School photo")
+                    hero_caption = editorial.photo_captions.get(str(hero_idx), "")
 
         blocks.append(ContentBlock(
             type=ContentBlockType.hero,
@@ -80,7 +97,7 @@ class CompositionAgent(BaseAgent):
             order += 1
 
         # ── Body sections ───────────────────────────────────────────────────
-        used_hero_idx = analysis.hero_image_index if analysis.hero_image_index is not None else 0
+        used_hero_idx = default_hero_idx
 
         for section in editorial.sections:
             # If a non-hero photo is assigned to this section
@@ -92,8 +109,14 @@ class CompositionAgent(BaseAgent):
             ):
                 block_type = ContentBlockType.image_text
                 img_path = photo_paths[sec_photo_idx]
-                img_alt = editorial.photo_captions.get(str(sec_photo_idx), "School photo")
-                img_caption = editorial.photo_captions.get(str(sec_photo_idx), "")
+                # Prefer vision alt text for body photos too
+                if image_analysis and not image_analysis.skipped:
+                    vp = next((p for p in image_analysis.photos if p.index == sec_photo_idx), None)
+                    img_alt = (vp.description if vp else None) or editorial.photo_captions.get(str(sec_photo_idx), "School photo")
+                    img_caption = editorial.photo_captions.get(str(sec_photo_idx), "") or (vp.suggested_caption if vp else "")
+                else:
+                    img_alt = editorial.photo_captions.get(str(sec_photo_idx), "School photo")
+                    img_caption = editorial.photo_captions.get(str(sec_photo_idx), "")
             else:
                 block_type = ContentBlockType.text
                 img_path = None

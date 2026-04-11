@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Newsletter — Hermes</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent: #1a5276;
+      --accent-light: #2e86c1;
+      --bg: #f0f2f5;
+      --panel: #ffffff;
+      --border: #e0e4ea;
+      --text: #2c2c2c;
+      --muted: #6b7280;
+      --success: #16a34a;
+      --radius: 8px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 0 32px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    header h1 { font-size: 16px; font-weight: 700; }
+    header a { color: rgba(255,255,255,0.7); font-size: 13px; text-decoration: none; margin-left: auto; }
+    header a:hover { color: #fff; }
+
+    main {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 20px;
+    }
+
+    .card {
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 600px;
+      padding: 36px 40px;
+    }
+
+    .card h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .card .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 32px;
+      line-height: 1.5;
+    }
+
+    .field { margin-bottom: 22px; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+      font-family: inherit;
+    }
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus { border-color: var(--accent-light); }
+    textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      position: relative;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent-light);
+      background: #f0f6fb;
+    }
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .drop-zone .icon { font-size: 28px; margin-bottom: 8px; }
+    .drop-zone p { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+    .drop-zone strong { color: var(--accent-light); }
+
+    #file-preview {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+    }
+    .file-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #e8f0fb; color: var(--accent);
+      font-size: 12px; font-weight: 600;
+      padding: 4px 10px; border-radius: 20px;
+    }
+    .file-chip button {
+      background: none; border: none; cursor: pointer;
+      color: inherit; font-size: 14px; line-height: 1; padding: 0;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 13px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+      margin-top: 8px;
+    }
+    .submit-btn:hover:not(:disabled) { background: var(--accent-light); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    #progress {
+      display: none;
+      margin-top: 24px;
+      background: #f8f9fc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+    }
+    #progress.show { display: block; }
+    .progress-bar-wrap {
+      background: #e5e7eb; border-radius: 20px; height: 6px; margin: 12px 0;
+    }
+    .progress-bar {
+      background: var(--accent-light); height: 6px; border-radius: 20px;
+      width: 10%; transition: width 0.6s ease;
+    }
+    #progress p { font-size: 13px; color: var(--muted); }
+    #progress .run-link {
+      display: inline-block; margin-top: 12px;
+      background: var(--success); color: #fff;
+      padding: 10px 24px; border-radius: 5px;
+      font-size: 14px; font-weight: 700; text-decoration: none;
+    }
+
+    #error-box {
+      display: none;
+      margin-top: 16px;
+      background: #fef2f2; border: 1px solid #fca5a5;
+      border-radius: 6px; padding: 14px;
+      font-size: 13.5px; color: #dc2626;
+      line-height: 1.5;
+    }
+    #error-box.show { display: block; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📰 Hermes Newsletter Platform</h1>
+  <a href="/docs">API docs →</a>
+</header>
+
+<main>
+  <div class="card">
+    <h2>New newsletter submission</h2>
+    <p class="subtitle">
+      Upload a voice note and photos, add any notes, choose your audience —
+      and the agent pipeline will produce a ready-to-review newsletter draft.
+    </p>
+
+    <form id="intake-form" enctype="multipart/form-data">
+
+      <!-- Voice note -->
+      <div class="field">
+        <label>Voice note (audio file)</label>
+        <div class="drop-zone" id="voice-zone">
+          <input type="file" id="voice-input" name="voice_note"
+                 accept="audio/*,.ogg,.oga,.mp3,.wav,.m4a,.flac,.webm">
+          <div class="icon">🎙</div>
+          <p><strong>Click to upload</strong> or drag a voice note here<br>
+             OGG, MP3, WAV, M4A, FLAC, WebM</p>
+          <div id="voice-name" style="margin-top:8px;font-size:13px;font-weight:600;color:var(--accent);"></div>
+        </div>
+      </div>
+
+      <!-- Photos -->
+      <div class="field">
+        <label>Photos (one or more)</label>
+        <div class="drop-zone" id="photos-zone">
+          <input type="file" id="photos-input" name="photos"
+                 accept="image/*" multiple>
+          <div class="icon">🖼</div>
+          <p><strong>Click to upload</strong> or drag photos here<br>
+             JPG, PNG, WebP — multiple files OK</p>
+        </div>
+        <div id="file-preview"></div>
+      </div>
+
+      <!-- Caption / notes -->
+      <div class="field">
+        <label>Caption / story notes (optional)</label>
+        <textarea name="caption" id="caption-input"
+                  placeholder="Any extra context for the agents — what happened, who was involved, key message…"></textarea>
+      </div>
+
+      <!-- Audience + type -->
+      <div class="two-col">
+        <div class="field" style="margin-bottom:0;">
+          <label>Target audience</label>
+          <select name="audience" id="audience-select">
+            <option value="parents" selected>Parents</option>
+            <option value="staff">Staff</option>
+            <option value="community">Community</option>
+            <option value="board">Board</option>
+            <option value="donors">Donors</option>
+            <option value="prospective">Prospective families</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Newsletter format</label>
+          <select name="newsletter_type" id="type-select">
+            <option value="section" selected>Section / snippet</option>
+            <option value="full">Full newsletter</option>
+            <option value="parent_update">Parent update</option>
+            <option value="feature">Feature story</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:28px;">
+        <button type="submit" class="submit-btn" id="submit-btn">
+          ✨ Generate newsletter draft
+        </button>
+      </div>
+
+    </form>
+
+    <!-- Progress -->
+    <div id="progress">
+      <p id="progress-text">Uploading…</p>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <p id="stage-text" style="margin-top:4px;"></p>
+      <a id="run-link" class="run-link" href="#" style="display:none;">
+        Open newsletter review →
+      </a>
+    </div>
+
+    <div id="error-box"></div>
+
+  </div>
+</main>
+
+<script>
+(function() {
+  // ── File input UX ──────────────────────────────────────────────────────────
+  const voiceInput = document.getElementById('voice-input');
+  const voiceName = document.getElementById('voice-name');
+  const photosInput = document.getElementById('photos-input');
+  const filePreview = document.getElementById('file-preview');
+  let selectedPhotos = [];
+
+  voiceInput.addEventListener('change', () => {
+    voiceName.textContent = voiceInput.files[0] ? voiceInput.files[0].name : '';
+  });
+
+  photosInput.addEventListener('change', () => {
+    for (const f of photosInput.files) {
+      if (!selectedPhotos.find(x => x.name === f.name && x.size === f.size)) {
+        selectedPhotos.push(f);
+      }
+    }
+    renderChips();
+  });
+
+  function renderChips() {
+    filePreview.innerHTML = selectedPhotos.map((f, i) =>
+      `<span class="file-chip">${escHtml(f.name)}
+        <button type="button" onclick="removePhoto(${i})">×</button>
+      </span>`
+    ).join('');
+  }
+
+  window.removePhoto = function(i) {
+    selectedPhotos.splice(i, 1);
+    renderChips();
+  };
+
+  // Drop zones
+  ['voice-zone','photos-zone'].forEach(id => {
+    const zone = document.getElementById(id);
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault(); zone.classList.remove('drag-over');
+      const input = zone.querySelector('input[type="file"]');
+      if (input.multiple) {
+        for (const f of e.dataTransfer.files) {
+          if (!selectedPhotos.find(x => x.name === f.name)) selectedPhotos.push(f);
+        }
+        renderChips();
+      } else {
+        if (e.dataTransfer.files[0]) {
+          // Replace
+          const dt = new DataTransfer();
+          dt.items.add(e.dataTransfer.files[0]);
+          input.files = dt.files;
+          voiceName.textContent = e.dataTransfer.files[0].name;
+        }
+      }
+    });
+  });
+
+  // ── Form submission ────────────────────────────────────────────────────────
+  const form = document.getElementById('intake-form');
+  const submitBtn = document.getElementById('submit-btn');
+  const progressEl = document.getElementById('progress');
+  const progressBar = document.getElementById('progress-bar');
+  const progressText = document.getElementById('progress-text');
+  const stageText = document.getElementById('stage-text');
+  const errorBox = document.getElementById('error-box');
+  const runLink = document.getElementById('run-link');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorBox.classList.remove('show');
+    errorBox.textContent = '';
+
+    const caption = document.getElementById('caption-input').value.trim();
+    const audience = document.getElementById('audience-select').value;
+    const newsletterType = document.getElementById('type-select').value;
+
+    if (!voiceInput.files[0] && selectedPhotos.length === 0 && !caption) {
+      showError('Please provide at least a voice note, a photo, or a caption.');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    progressEl.classList.add('show');
+    setProgress(10, 'Uploading media…');
+
+    try {
+      // ── Step 1: Create submission ────────────────────────────────────
+      const fd = new FormData();
+      if (voiceInput.files[0]) fd.append('voice_note', voiceInput.files[0]);
+      for (const f of selectedPhotos) fd.append('photos', f);
+      if (caption) fd.append('caption', caption);
+      fd.append('audience', audience);
+      fd.append('newsletter_type', newsletterType);
+
+      const createRes = await fetch('/submissions/', { method: 'POST', body: fd });
+      if (!createRes.ok) throw new Error(`Upload failed: ${createRes.statusText}`);
+      const subData = await createRes.json();
+      const subId = subData.id;
+
+      setProgress(25, 'Submission received — starting pipeline…');
+      stageText.textContent = '';
+
+      // ── Step 2: Trigger pipeline ─────────────────────────────────────
+      const runRes = await fetch(`/submissions/${subId}/run`, { method: 'POST' });
+      if (!runRes.ok) throw new Error('Failed to start pipeline');
+
+      // ── Step 3: Poll until review-ready ─────────────────────────────
+      const STAGE_PROGRESS = {
+        intake: 10, transcription: 30, image_analysis: 45,
+        content_extraction: 55, research: 65, editorial: 75,
+        composition: 85, rendering: 93, review: 100, complete: 100,
+      };
+
+      let runId = null;
+      for (let i = 0; i < 180; i++) {   // max ~9 min
+        await sleep(3000);
+
+        const pipeRes = await fetch(`/pipeline/by-submission/${subId}`);
+        if (!pipeRes.ok) continue;
+        const pipeData = await pipeRes.json();
+
+        runId = pipeData.id;
+        const stage = pipeData.stage || 'intake';
+        const pct = STAGE_PROGRESS[stage] || 30;
+        setProgress(pct, stageLabel(stage));
+
+        if (stage === 'review' || stage === 'complete' || stage === 'approved') {
+          setProgress(100, 'Done! Your newsletter draft is ready.');
+          runLink.href = `/review/${runId}`;
+          runLink.style.display = 'inline-block';
+          submitBtn.textContent = '✓ Draft ready';
+          return;
+        }
+        if (stage === 'failed') {
+          throw new Error(pipeData.error_message || 'Pipeline failed');
+        }
+      }
+      throw new Error('Timed out waiting for pipeline to complete.');
+
+    } catch (err) {
+      submitBtn.disabled = false;
+      progressEl.classList.remove('show');
+      showError(err.message);
+    }
+  });
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function setProgress(pct, label) {
+    progressBar.style.width = pct + '%';
+    progressText.textContent = label;
+  }
+
+  function stageLabel(stage) {
+    const labels = {
+      intake: 'Received',
+      transcription: 'Transcribing voice note…',
+      image_analysis: 'Analysing photos with Claude Vision…',
+      content_extraction: 'Extracting story structure…',
+      research: 'Gathering research context…',
+      editorial: 'Writing newsletter copy…',
+      composition: 'Assembling layout blocks…',
+      rendering: 'Rendering HTML email…',
+      review: 'Ready for review',
+      complete: 'Complete',
+      failed: 'Failed',
+    };
+    return labels[stage] || stage;
+  }
+
+  function showError(msg) {
+    errorBox.textContent = '⚠ ' + msg;
+    errorBox.classList.add('show');
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+})();
+</script>
+
+</body>
+</html>

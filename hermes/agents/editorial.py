@@ -5,6 +5,7 @@ newsletter copy with title options, section headings, captions, and CTAs.
 """
 
 import logging
+from typing import Optional
 
 from hermes.agents.base import BaseAgent
 from hermes.core.config import settings
@@ -12,6 +13,7 @@ from hermes.models.pipeline import (
     ContentAnalysis,
     EditorialContent,
     EditorialSection,
+    ImageAnalysisResult,
     ResearchPack,
     TranscriptResult,
 )
@@ -146,6 +148,7 @@ class EditorialAgent(BaseAgent):
         analysis: ContentAnalysis,
         research: ResearchPack,
         submission: Submission,
+        image_analysis: Optional[ImageAnalysisResult] = None,
     ) -> EditorialContent:
         audience = analysis.detected_audience
         audience_instruction = _AUDIENCE_INSTRUCTIONS.get(
@@ -153,13 +156,25 @@ class EditorialAgent(BaseAgent):
         )
 
         photo_count = len(submission.photo_paths)
-        photo_info = (
-            f"There are {photo_count} photos available (indexed 0-{photo_count-1}). "
-            f"Suggested hero image index: {analysis.hero_image_index}. "
-            f"Photo topics: {analysis.photo_topic_mapping}"
-            if photo_count
-            else "No photos available."
-        )
+        if image_analysis and not image_analysis.skipped and image_analysis.photos:
+            vision_lines = [
+                f"There are {photo_count} photos available. Vision analysis:"
+            ]
+            for p in image_analysis.photos:
+                vision_lines.append(
+                    f"  Photo {p.index}: {p.description} "
+                    f"[suggested caption: \"{p.suggested_caption}\"]"
+                    + (" ← recommended hero" if p.index == image_analysis.hero_index else "")
+                )
+            photo_info = "\n".join(vision_lines)
+        elif photo_count:
+            photo_info = (
+                f"There are {photo_count} photos available (indexed 0-{photo_count-1}). "
+                f"Suggested hero image index: {analysis.hero_image_index}. "
+                f"Photo topics: {analysis.photo_topic_mapping}"
+            )
+        else:
+            photo_info = "No photos available."
 
         research_block = ""
         if research.was_needed and research.context_summary:
@@ -208,6 +223,16 @@ Please write the editorial content for this newsletter."""
             data.get("chosen_title", ""),
         )
 
+        # Start with LLM-generated captions, then backfill with vision captions
+        photo_captions: dict[str, str] = {
+            str(k): v for k, v in (data.get("photo_captions") or {}).items()
+        }
+        if image_analysis and not image_analysis.skipped:
+            for photo in image_analysis.photos:
+                key = str(photo.index)
+                if key not in photo_captions and photo.suggested_caption:
+                    photo_captions[key] = photo.suggested_caption
+
         return EditorialContent(
             audience=data.get("audience", audience),
             tone=data.get("tone", "warm and informative"),
@@ -216,9 +241,7 @@ Please write the editorial content for this newsletter."""
             hero_intro=data.get("hero_intro", ""),
             sections=sections,
             cta_suggestions=data.get("cta_suggestions", []),
-            photo_captions={
-                str(k): v for k, v in (data.get("photo_captions") or {}).items()
-            },
+            photo_captions=photo_captions,
             pull_quotes=data.get("pull_quotes", []),
             chosen_title=data.get("chosen_title", ""),
             chosen_subtitle=data.get("chosen_subtitle", ""),

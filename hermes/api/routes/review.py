@@ -116,6 +116,7 @@ async def review_data(run_id: str):
         "has_html": bool(row.get("rendered_html")),
         "has_eml": bool(row.get("rendered_eml")),
         "transcript": _parse("transcript_json"),
+        "image_analysis": _parse("image_analysis_json"),
         "analysis": _parse("analysis_json"),
         "research": _parse("research_json"),
         "editorial": _parse("editorial_json"),

@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 class PipelineStage(str, Enum):
     intake = "intake"
     transcription = "transcription"
+    image_analysis = "image_analysis"
     content_extraction = "content_extraction"
     research = "research"
     editorial = "editorial"
@@ -22,6 +23,28 @@ class PipelineStage(str, Enum):
     review = "review"
     complete = "complete"
     failed = "failed"
+
+
+# ── Image analysis ────────────────────────────────────────────────────────────
+
+class PhotoDescription(BaseModel):
+    """Claude Vision analysis of a single photo."""
+    index: int
+    path: str
+    description: str                      # 1-2 sentence plain-English description
+    scene_type: str                       # e.g. "classroom activity", "group portrait"
+    subjects: list[str] = Field(default_factory=list)   # people/objects of note
+    mood: str = ""                        # e.g. "celebratory", "focused", "candid"
+    suitable_as_hero: bool = False
+    suggested_caption: str = ""           # ready-to-use short caption (≤15 words)
+    content_warnings: list[str] = Field(default_factory=list)
+
+
+class ImageAnalysisResult(BaseModel):
+    """Output of the image analysis agent — all photos for a submission."""
+    photos: list[PhotoDescription] = Field(default_factory=list)
+    hero_index: Optional[int] = None      # best hero image index
+    skipped: bool = False                 # True when no photos or no API key
 
 
 # ── Stage outputs ─────────────────────────────────────────────────────────────
@@ -181,6 +204,7 @@ class PipelineRun(BaseModel):
     submission_id: str
     stage: PipelineStage = PipelineStage.intake
     transcript: Optional[TranscriptResult] = None
+    image_analysis: Optional[ImageAnalysisResult] = None
     analysis: Optional[ContentAnalysis] = None
     research: Optional[ResearchPack] = None
     editorial: Optional[EditorialContent] = None
@@ -199,6 +223,7 @@ class PipelineRun(BaseModel):
             "submission_id": self.submission_id,
             "stage": self.stage.value,
             "transcript_json": self.transcript.model_dump_json() if self.transcript else None,
+            "image_analysis_json": self.image_analysis.model_dump_json() if self.image_analysis else None,
             "analysis_json": self.analysis.model_dump_json() if self.analysis else None,
             "research_json": self.research.model_dump_json() if self.research else None,
             "editorial_json": self.editorial.model_dump_json() if self.editorial else None,
@@ -224,6 +249,7 @@ class PipelineRun(BaseModel):
             submission_id=row["submission_id"],
             stage=PipelineStage(row.get("stage", "intake")),
             transcript=_parse(TranscriptResult, row.get("transcript_json")),
+            image_analysis=_parse(ImageAnalysisResult, row.get("image_analysis_json")),
             analysis=_parse(ContentAnalysis, row.get("analysis_json")),
             research=_parse(ResearchPack, row.get("research_json")),
             editorial=_parse(EditorialContent, row.get("editorial_json")),

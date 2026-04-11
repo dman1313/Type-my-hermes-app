@@ -41,21 +41,22 @@ CREATE TABLE IF NOT EXISTS submissions (
 );
 
 CREATE TABLE IF NOT EXISTS pipeline_runs (
-    id              TEXT PRIMARY KEY,
-    submission_id   TEXT NOT NULL REFERENCES submissions(id),
-    stage           TEXT NOT NULL DEFAULT 'intake',
-    transcript_json TEXT,
-    analysis_json   TEXT,
-    research_json   TEXT,
-    editorial_json  TEXT,
-    composition_json TEXT,
-    rendered_html   TEXT,
-    rendered_eml    TEXT,
-    rendered_text   TEXT,
-    warnings_json   TEXT NOT NULL DEFAULT '[]',
-    error_message   TEXT,
-    started_at      TEXT NOT NULL,
-    completed_at    TEXT
+    id                   TEXT PRIMARY KEY,
+    submission_id        TEXT NOT NULL REFERENCES submissions(id),
+    stage                TEXT NOT NULL DEFAULT 'intake',
+    transcript_json      TEXT,
+    image_analysis_json  TEXT,
+    analysis_json        TEXT,
+    research_json        TEXT,
+    editorial_json       TEXT,
+    composition_json     TEXT,
+    rendered_html        TEXT,
+    rendered_eml         TEXT,
+    rendered_text        TEXT,
+    warnings_json        TEXT NOT NULL DEFAULT '[]',
+    error_message        TEXT,
+    started_at           TEXT NOT NULL,
+    completed_at         TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_pipeline_submission
