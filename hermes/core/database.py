@@ -63,6 +63,44 @@ CREATE INDEX IF NOT EXISTS idx_pipeline_submission
     ON pipeline_runs(submission_id);
 CREATE INDEX IF NOT EXISTS idx_submissions_status
     ON submissions(status);
+
+-- ── Admissions / marketing bot ────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS admissions_leads (
+    id                   TEXT PRIMARY KEY,
+    telegram_chat_id     INTEGER NOT NULL UNIQUE,
+    telegram_user_id     INTEGER,
+    telegram_username    TEXT,
+    language             TEXT NOT NULL DEFAULT 'en',
+    status               TEXT NOT NULL DEFAULT 'new',
+    parent_name          TEXT,
+    child_name           TEXT,
+    child_age            TEXT,
+    child_dob            TEXT,
+    parent_email         TEXT,
+    parent_phone         TEXT,
+    preferred_tour_date  TEXT,
+    tour_requested       INTEGER NOT NULL DEFAULT 0,
+    notes                TEXT,
+    created_at           TEXT NOT NULL,
+    updated_at           TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_admissions_leads_status
+    ON admissions_leads(status);
+CREATE INDEX IF NOT EXISTS idx_admissions_leads_chat
+    ON admissions_leads(telegram_chat_id);
+
+CREATE TABLE IF NOT EXISTS admissions_messages (
+    id           TEXT PRIMARY KEY,
+    lead_id      TEXT NOT NULL REFERENCES admissions_leads(id),
+    role         TEXT NOT NULL,
+    content      TEXT NOT NULL,
+    created_at   TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_admissions_messages_lead
+    ON admissions_messages(lead_id);
 """
 
 

@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
     await init_db()
     logger.info("Hermes started — env=%s base_url=%s", settings.app_env, settings.app_base_url)
 
-    # Register Telegram webhook if token is configured
+    # Register newsletter Telegram webhook
     if settings.telegram_bot_token:
         try:
             from hermes.telegram.bot import build_application
@@ -40,14 +40,32 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("No TELEGRAM_BOT_TOKEN — Telegram intake disabled")
 
+    # Register admissions Telegram webhook
+    if settings.admissions_bot_token:
+        try:
+            from hermes.admissions.bot import build_admissions_application
+            adm_app = build_admissions_application()
+            app.state.adm_app = adm_app
+            await adm_app.initialize()
+            await adm_app.bot.set_webhook(
+                url=settings.admissions_webhook_url,
+                allowed_updates=["message", "callback_query"],
+            )
+            logger.info("Admissions webhook registered at %s", settings.admissions_webhook_url)
+        except Exception as exc:
+            logger.warning("Admissions bot setup failed: %s", exc)
+    else:
+        logger.info("No ADMISSIONS_BOT_TOKEN — admissions bot disabled")
+
     yield
 
     # Shutdown
-    if hasattr(app.state, "tg_app"):
-        try:
-            await app.state.tg_app.shutdown()
-        except Exception:
-            pass
+    for attr in ("tg_app", "adm_app"):
+        if hasattr(app.state, attr):
+            try:
+                await getattr(app.state, attr).shutdown()
+            except Exception:
+                pass
 
 
 def create_app() -> FastAPI:
@@ -69,12 +87,14 @@ def create_app() -> FastAPI:
     from hermes.api.routes.submissions import router as sub_router
     from hermes.api.routes.pipeline import router as pipe_router
     from hermes.api.routes.review import router as review_router
+    from hermes.api.routes.admissions import router as admissions_router
 
     app.include_router(sub_router)
     app.include_router(pipe_router)
     app.include_router(review_router)
+    app.include_router(admissions_router)
 
-    # ── Telegram webhook endpoint ─────────────────────────────────────────────
+    # ── Telegram webhook endpoints ────────────────────────────────────────────
     @app.post(settings.telegram_webhook_path, include_in_schema=False)
     async def telegram_webhook(request: Request):
         if not hasattr(request.app.state, "tg_app"):
@@ -85,6 +105,18 @@ def create_app() -> FastAPI:
         body = await request.body()
         update = Update.de_json(json.loads(body), tg_app.bot)
         await tg_app.process_update(update)
+        return JSONResponse({"ok": True})
+
+    @app.post(settings.admissions_webhook_path, include_in_schema=False)
+    async def admissions_webhook(request: Request):
+        if not hasattr(request.app.state, "adm_app"):
+            return JSONResponse({"ok": False, "error": "Admissions bot not configured"}, status_code=503)
+        import json
+        from telegram import Update
+        adm_app = request.app.state.adm_app
+        body = await request.body()
+        update = Update.de_json(json.loads(body), adm_app.bot)
+        await adm_app.process_update(update)
         return JSONResponse({"ok": True})
 
     # ── Media file serving ────────────────────────────────────────────────────

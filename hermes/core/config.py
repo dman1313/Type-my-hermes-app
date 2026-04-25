@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     telegram_bot_token: str = ""
     telegram_webhook_path: str = "/telegram/webhook"
 
+    # ── Admissions bot ────────────────────────────────────────────────────────
+    admissions_bot_token: str = ""
+    admissions_webhook_path: str = "/admissions/webhook"
+    admissions_staff_chat_id: str = ""  # optional: Telegram chat to notify on new lead
+
     # ── AI ────────────────────────────────────────────────────────────────────
     anthropic_api_key: str = ""
     openai_api_key: str = ""
@@ -49,6 +54,10 @@ class Settings(BaseSettings):
     @property
     def telegram_webhook_url(self) -> str:
         return f"{self.app_base_url}{self.telegram_webhook_path}"
+
+    @property
+    def admissions_webhook_url(self) -> str:
+        return f"{self.app_base_url}{self.admissions_webhook_path}"
 
     @property
     def db_path(self) -> Path:
