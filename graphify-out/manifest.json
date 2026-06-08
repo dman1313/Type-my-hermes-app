@@ -1,0 +1,172 @@
+{
+  "hermes/__init__.py": {
+    "mtime": 1780948900.6489484,
+    "ast_hash": "801bfcb41f65ac5d428fa23e9359ff6a",
+    "semantic_hash": "801bfcb41f65ac5d428fa23e9359ff6a"
+  },
+  "hermes/agents/__init__.py": {
+    "mtime": 1780948900.6529484,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "hermes/agents/base.py": {
+    "mtime": 1780948900.6535332,
+    "ast_hash": "6e5bde98273c6091d678134f09fe745f",
+    "semantic_hash": "6e5bde98273c6091d678134f09fe745f"
+  },
+  "hermes/agents/composition.py": {
+    "mtime": 1780948900.6535332,
+    "ast_hash": "61ab3607e23ecc26fc4d0f717158a297",
+    "semantic_hash": "61ab3607e23ecc26fc4d0f717158a297"
+  },
+  "hermes/agents/content_extraction.py": {
+    "mtime": 1780948900.6535332,
+    "ast_hash": "0f250099a2b7e1fd5fda6ea361e2920e",
+    "semantic_hash": "0f250099a2b7e1fd5fda6ea361e2920e"
+  },
+  "hermes/agents/editorial.py": {
+    "mtime": 1780948900.6535332,
+    "ast_hash": "3bc6e153b0b6f9899b7275b9a916a64a",
+    "semantic_hash": "3bc6e153b0b6f9899b7275b9a916a64a"
+  },
+  "hermes/agents/image_analysis.py": {
+    "mtime": 1780948900.6535332,
+    "ast_hash": "b3f7d2089a6e752523674273bf208569",
+    "semantic_hash": "b3f7d2089a6e752523674273bf208569"
+  },
+  "hermes/agents/research.py": {
+    "mtime": 1780948900.6535332,
+    "ast_hash": "227424864f9298fb463c4d984d03f38f",
+    "semantic_hash": "227424864f9298fb463c4d984d03f38f"
+  },
+  "hermes/agents/transcription.py": {
+    "mtime": 1780948900.6535332,
+    "ast_hash": "3a05a82b18b92c85917e8c80f37e4acf",
+    "semantic_hash": "3a05a82b18b92c85917e8c80f37e4acf"
+  },
+  "hermes/api/__init__.py": {
+    "mtime": 1780948900.6535332,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "hermes/api/main.py": {
+    "mtime": 1780948900.6565921,
+    "ast_hash": "66deba5e99c5e348ebb42a2c2238c4b4",
+    "semantic_hash": "66deba5e99c5e348ebb42a2c2238c4b4"
+  },
+  "hermes/api/routes/__init__.py": {
+    "mtime": 1780948900.6565921,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "hermes/api/routes/pipeline.py": {
+    "mtime": 1780948900.6572466,
+    "ast_hash": "3d52a8d62d17bcffb375c5d39db35f01",
+    "semantic_hash": "3d52a8d62d17bcffb375c5d39db35f01"
+  },
+  "hermes/api/routes/review.py": {
+    "mtime": 1780948900.6572466,
+    "ast_hash": "f46ccb90737eada059b1c608b37a7bc6",
+    "semantic_hash": "f46ccb90737eada059b1c608b37a7bc6"
+  },
+  "hermes/api/routes/submissions.py": {
+    "mtime": 1780948900.6572466,
+    "ast_hash": "1b5427b70bf605323b1c033844dce114",
+    "semantic_hash": "1b5427b70bf605323b1c033844dce114"
+  },
+  "hermes/core/__init__.py": {
+    "mtime": 1780948900.6594262,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "hermes/core/config.py": {
+    "mtime": 1780948900.6609485,
+    "ast_hash": "ad827d03c13acac9f8f4005f9b8ea1d3",
+    "semantic_hash": "ad827d03c13acac9f8f4005f9b8ea1d3"
+  },
+  "hermes/core/database.py": {
+    "mtime": 1780948900.6609485,
+    "ast_hash": "ba18e10528c38b54083641147b588be6",
+    "semantic_hash": "ba18e10528c38b54083641147b588be6"
+  },
+  "hermes/core/storage.py": {
+    "mtime": 1780948900.6609485,
+    "ast_hash": "8063777647fc5f1b02881190d065cad2",
+    "semantic_hash": "8063777647fc5f1b02881190d065cad2"
+  },
+  "hermes/models/__init__.py": {
+    "mtime": 1780948900.6609485,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "hermes/models/pipeline.py": {
+    "mtime": 1780948900.6626418,
+    "ast_hash": "b2f7e8fc80031490342a5de44e012016",
+    "semantic_hash": "b2f7e8fc80031490342a5de44e012016"
+  },
+  "hermes/models/submission.py": {
+    "mtime": 1780948900.6626418,
+    "ast_hash": "1e622c2e5356844a542cc61faabc8628",
+    "semantic_hash": "1e622c2e5356844a542cc61faabc8628"
+  },
+  "hermes/pipeline/__init__.py": {
+    "mtime": 1780948900.6626418,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "hermes/pipeline/batch.py": {
+    "mtime": 1780948900.6636877,
+    "ast_hash": "201df0346ee587a91ed4d863a4526cb5",
+    "semantic_hash": "201df0346ee587a91ed4d863a4526cb5"
+  },
+  "hermes/pipeline/runner.py": {
+    "mtime": 1780948900.6636877,
+    "ast_hash": "3c35255e69b076ce8d2e22e0e9590073",
+    "semantic_hash": "3c35255e69b076ce8d2e22e0e9590073"
+  },
+  "hermes/rendering/__init__.py": {
+    "mtime": 1780948900.6636877,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "hermes/rendering/eml_renderer.py": {
+    "mtime": 1780948900.664805,
+    "ast_hash": "a424b44456ec0cda288dd1c616a9ecb7",
+    "semantic_hash": "a424b44456ec0cda288dd1c616a9ecb7"
+  },
+  "hermes/rendering/html_renderer.py": {
+    "mtime": 1780948900.6649485,
+    "ast_hash": "972788d0768cae8cf04f1f0ad313f7cb",
+    "semantic_hash": "972788d0768cae8cf04f1f0ad313f7cb"
+  },
+  "hermes/telegram/__init__.py": {
+    "mtime": 1780948900.6649485,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "hermes/telegram/bot.py": {
+    "mtime": 1780948900.666851,
+    "ast_hash": "d7eb75aa6329e0b7b1a82f5cbef40067",
+    "semantic_hash": "d7eb75aa6329e0b7b1a82f5cbef40067"
+  },
+  "hermes/telegram/tags.py": {
+    "mtime": 1780948900.666851,
+    "ast_hash": "bec114b893171dde44f4f506620c288b",
+    "semantic_hash": "bec114b893171dde44f4f506620c288b"
+  },
+  "run.py": {
+    "mtime": 1780948900.666851,
+    "ast_hash": "21c6f87df47eee38942cd1a9f945aed0",
+    "semantic_hash": "21c6f87df47eee38942cd1a9f945aed0"
+  },
+  "tests/__init__.py": {
+    "mtime": 1780948900.666851,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "tests/test_pipeline.py": {
+    "mtime": 1780948900.6689484,
+    "ast_hash": "f15c4ffa9126e80d6c63c6449a94c29d",
+    "semantic_hash": "f15c4ffa9126e80d6c63c6449a94c29d"
+  }
+}
